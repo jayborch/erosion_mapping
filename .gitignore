@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+.venv/
+.Rhistory
+.RData
+.Rproj.user/
+*.tif
+*.tiff
+*.gpkg
+*.shp
+data/
+outputs/
+.env
