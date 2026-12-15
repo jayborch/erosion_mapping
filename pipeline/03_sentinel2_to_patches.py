@@ -1,5 +1,5 @@
 """
-sentinel2_to_patches.py — Sentinel-2 raw cube -> per-point tabular feature row
+03_sentinel2_to_patches.py — Sentinel-2 raw cube -> per-point tabular feature row
 
 Design:
 
@@ -67,11 +67,13 @@ import warnings
 import numpy as np
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 # -----------------------------
 # PATHS
 # -----------------------------
-RAW_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\cubes_raw"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\cubes_features"
+RAW_DIR = config.S2_CUBES_DIR
+OUT_DIR = config.S2_FEATURES_DIR
 REJECTED_LOG = os.path.join(OUT_DIR, "_rejected_low_quality.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)

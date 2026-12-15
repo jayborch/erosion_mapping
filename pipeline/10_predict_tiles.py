@@ -1,15 +1,16 @@
 """
-run_rf6class_inference_per_tile.py — run the trained RF model over every
+10_predict_tiles.py — run the trained RF model over every
 wall-to-wall feature tile, writing a hard-class raster, a full 6-class
 probability raster, and (optionally) an ORDINAL-AWARE aleatoric/
 epistemic uncertainty decomposition per tile.
 
 Probabilities (not just hard class) are needed downstream by
-build_final_maps.py to compute:
+11_build_final_maps.py to compute:
   - erosion_index: expected value under the ordinal class labels,
     sum(i * P(class i)) - a continuous severity surface, not a hard bucket
-  - entropy: normalized Shannon entropy of the 6-class distribution, as
-    a per-pixel confidence/uncertainty measure
+  - ordinal variance (written as entropy_mosaic.tif for historical
+    reasons): sum(P_i * (i - erosion_index)^2), a per-pixel ordinal-aware
+    uncertainty measure - see 11_build_final_maps.py
 
 Uncertainty decomposition (new, optional via WRITE_UNCERTAINTY below)
 implements the "ord-var" measure from:
@@ -55,7 +56,7 @@ probability vector, accumulated into small running sums (shape
 storage, O(n_valid x (K-1)) peak memory instead of O(M x n_valid x K).
 
 Band order note: bands 1-8 in each feature tile are R,G,B,NIR,NIR8A,NDVI,
-elevation,slope - same order as FEATURE_COLS in train_rf_model.py (labels
+elevation,slope - same order as FEATURE_COLS in 08_train_rf_model.py (labels
 differ, e.g. S2_R_mean vs S2_B04_mean, but sklearn predicts positionally,
 so what matters is order, which matches). Band 9 (DATA_SOURCE) is
 metadata, excluded from prediction, used only to mask gap pixels.
@@ -68,14 +69,16 @@ import rasterio
 import joblib
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # CONFIG
 # --------------------------------------------------
 
-MODEL_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\model\rf_model_6class_fernandez8feat_DEPLOYMENT_ALLDATA_wnone.joblib"
+MODEL_PATH = config.DEPLOYMENT_MODEL
 
-FEATURE_TILES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\pc_inference_tiles"
-PREDICTION_TILES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\prediction_tiles_rf6class"
+FEATURE_TILES_DIR = config.INFERENCE_TILES_DIR
+PREDICTION_TILES_DIR = config.PREDICTION_TILES_DIR
 
 N_FEATURE_BANDS = 8
 DATA_SOURCE_BAND = 9
@@ -83,7 +86,7 @@ N_CLASSES = 6
 N_SPLITS = N_CLASSES - 1  # OCS binary splits: k = 0..4, "does class exceed k?"
 
 CLASS_NODATA = 255           # uint8 - safely outside the real 0-5 class range
-PROBA_NODATA = -9999.0       # must match build_final_maps.py's PROBA_NODATA
+PROBA_NODATA = -9999.0       # must match 11_build_final_maps.py's PROBA_NODATA
 UNCERTAINTY_NODATA = -9999.0 # same convention, separate constant for clarity at call sites
 
 # Toggle: compute the ordinal-aware OCS-variance decomposition (ord-var,
@@ -118,7 +121,7 @@ if model.n_features_in_ != N_FEATURE_BANDS:
 if len(model.classes_) != N_CLASSES:
     raise ValueError(
         f"Model has {len(model.classes_)} classes but N_CLASSES={N_CLASSES} - "
-        f"update N_CLASSES to match, or this and build_final_maps.py will "
+        f"update N_CLASSES to match, or this and 11_build_final_maps.py will "
         f"disagree on probability band count."
     )
 # predict_proba's column order follows model.classes_ - confirm it's the

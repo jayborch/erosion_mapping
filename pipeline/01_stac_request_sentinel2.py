@@ -1,5 +1,5 @@
 """
-Stac_request_sentinel2.py — Sentinel-2 raw cube extraction (research-grade)
+01_stac_request_sentinel2.py — Sentinel-2 raw cube extraction (research-grade)
 
 Changes from the original version:
   - 11 bands per scene: 4x native 10m + 6x 20m (resampled to 10m, bilinear)
@@ -7,7 +7,7 @@ Changes from the original version:
     excluded.
   - No tile-level eo:cloud_cover pre-filter, no top-K cap. All scenes in
     the season window are pulled; per-pixel SCL-based quality scoring
-    downstream (sentinel2_to_patches.py) is the real filter.
+    downstream (03_sentinel2_to_patches.py) is the real filter.
   - Dedup of scenes that represent the same physical acquisition split
     across adjacent MGRS tiles (same s2:datatake_id) to avoid inflating
     the temporal "depth" of a point with duplicate looks.
@@ -47,6 +47,8 @@ import planetary_computer as pc
 from tqdm import tqdm
 import requests
 
+import config  # all file paths live in pipeline/config.py
+
 # -----------------------------
 # GDAL / network tuning for repeated remote COG reads
 # -----------------------------
@@ -62,8 +64,8 @@ os.environ["CPL_VSIL_CURL_CACHE_SIZE"] = "200000000"
 # -----------------------------
 # SETTINGS
 # -----------------------------
-DATA_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\GroLind_punktar.shp"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\cubes_raw"
+DATA_PATH = config.POINTS_SHP
+OUT_DIR = config.S2_CUBES_DIR
 LOG_PATH = os.path.join(OUT_DIR, "_run_log.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)

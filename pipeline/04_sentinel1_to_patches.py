@@ -1,11 +1,11 @@
 """
-sentinel1_to_patches.py — Sentinel-1 raw cube -> per-point tabular feature row
+04_sentinel1_to_patches.py — Sentinel-1 raw cube -> per-point tabular feature row
 
 No quality-weighting apparatus, unlike the Sentinel-2 script. SAR has no
 cloud-contamination problem to solve for: RTC penetrates cloud cover, so
 there's nothing per-pixel to mask, no SCL-equivalent categorical quality
 layer, and viewing-geometry consistency is already guaranteed upstream by
-the orbit-grouping step in Stac_request_sentinel1.py (every retained
+the orbit-grouping step in 02_stac_request_sentinel1.py (every retained
 scene shares the same relative orbit/incidence angle). The only thing
 left to decide here is whether a point has ENOUGH scenes at all for a
 median to be meaningful - the same n>=3 robustness argument used for the
@@ -19,12 +19,14 @@ import csv
 import numpy as np
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # PATHS
 # --------------------------------------------------
 
-RAW_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\s1_cubes"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\s1_features"
+RAW_DIR = config.S1_CUBES_DIR
+OUT_DIR = config.S1_FEATURES_DIR
 REJECTED_LOG = os.path.join(OUT_DIR, "_rejected_low_quality.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)

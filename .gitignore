@@ -1,13 +1,35 @@
+# Data and pipeline outputs live outside git (see README -> Setup)
+data/
+outputs/
+outputs_dem_10m/
+
+# Large / generated files, in case they end up inside the repo anyway
+*.tif
+*.tiff
+*.sdat
+*.sgrd
+*.npz
+*.joblib
+*.shp
+*.dbf
+*.geojson
+
+# Python
 __pycache__/
 *.pyc
 .venv/
+venv/
+.ipynb_checkpoints/
+
+# R
 .Rhistory
 .RData
 .Rproj.user/
-*.tif
-*.tiff
-*.gpkg
-*.shp
-data/
-outputs/
+.Renviron
+
+# Local config / editors / OS
 .env
+.vscode/
+.idea/
+Thumbs.db
+.DS_Store

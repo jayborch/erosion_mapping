@@ -1,3 +1,21 @@
+"""
+08_train_rf_model.py — train, tune, evaluate and calibrate the 6-class RF
+erosion-severity model, then retrain a deployment model on all labelled data.
+
+Inputs:  training_table.csv (from stage 07), iceland_boundary.geojson
+Outputs (outputs/model/): CV-selected model, deployment model
+  (rf_model_6class_fernandez8feat_DEPLOYMENT_ALLDATA_w<transform>.joblib),
+  deployment_model_manifest.json, locked test-set ID list, OOF / test
+  predictions and probabilities, feature importances, grid-search results,
+  and publication figures (spatial blocks, confusion matrix, reliability,
+  Brier comparison).
+
+Steps: spatial blocking (36 km) -> locked class-balanced test set ->
+GroupKFold hyperparameter sweep -> OOF metrics (incl. MAE/RMSE/QWK) ->
+sigmoid/isotonic calibration vs raw, judged by bootstrap Brier CIs ->
+single held-out test evaluation -> retrain on all data for deployment.
+"""
+
 import os
 import numpy as np
 import pandas as pd
@@ -17,6 +35,8 @@ from sklearn.linear_model import LogisticRegression
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+
+import config  # all file paths live in pipeline/config.py
 
 # --------------------------------------------------
 # CONFIG
@@ -86,9 +106,9 @@ TEST_SET_PATH_NAME = "held_out_test_set_globalids_rf_allfeat.csv"  # deliberatel
                                                                      # it after this
                                                                      # config change.
 
-TRAINING_TABLE = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\training_tables\training_table.csv"
-BOUNDARY_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\iceland_boundary.geojson"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\model"
+TRAINING_TABLE = config.TRAINING_TABLE
+BOUNDARY_PATH = config.ICELAND_BOUNDARY
+OUT_DIR = config.MODEL_DIR
 os.makedirs(OUT_DIR, exist_ok=True)
 
 LABEL_FIELD = "rof_adal_s"

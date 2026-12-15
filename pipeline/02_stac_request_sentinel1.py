@@ -1,5 +1,5 @@
 """
-Stac_request_sentinel1.py — Sentinel-1 raw cube extraction (research-grade)
+02_stac_request_sentinel1.py — Sentinel-1 raw cube extraction (research-grade)
 
 Brought in line with the Sentinel-2 extraction script's design:
   - Plot-type filter (reiturgerd == "s21") applied before any network work.
@@ -50,6 +50,8 @@ import planetary_computer as pc
 from tqdm import tqdm
 import requests
 
+import config  # all file paths live in pipeline/config.py
+
 # -----------------------------
 # GDAL / network tuning for repeated remote COG reads
 # -----------------------------
@@ -64,8 +66,8 @@ os.environ["CPL_VSIL_CURL_CACHE_SIZE"] = "200000000"
 # -----------------------------
 # SETTINGS
 # -----------------------------
-DATA_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\GroLind_punktar.shp"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\s1_cubes"
+DATA_PATH = config.POINTS_SHP
+OUT_DIR = config.S1_CUBES_DIR
 LOG_PATH = os.path.join(OUT_DIR, "_run_log.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)

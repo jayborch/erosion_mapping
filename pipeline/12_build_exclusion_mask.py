@@ -1,11 +1,11 @@
 """
-build_exclusion_mask.py — build a habitat-based exclusion mask (water,
+12_build_exclusion_mask.py — build a habitat-based exclusion mask (water,
 cities, roads, glaciers, etc.) AND a companion data-validity layer, both
 matching the final maps' grid exactly.
 
 Produces exclusion_mask.tif and data_validity_mosaic.tif ONLY. Does NOT
 apply the mask to class_mosaic/erosion_index/entropy - that's a separate
-script (apply_exclusion_mask.py).
+script (13_apply_exclusion_mask.py).
 
 TWO OUTPUTS produced:
 
@@ -74,19 +74,21 @@ import pandas as pd
 import rasterio
 from rasterio.windows import Window
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # CONFIG - adjust these paths to your actual file layout
 # --------------------------------------------------
 
-HABITAT_RASTER_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\NI_VG25r_3.utg\ni_vg25r_3utg.tif"
-HABITAT_DBF_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\NI_VG25r_3.utg\ni_vg25r_3utg.tif.vat.dbf"
+HABITAT_RASTER_PATH = config.HABITAT_RASTER
+HABITAT_DBF_PATH = config.HABITAT_DBF
 
 # Reference grid to match - the UNMASKED class mosaic specifically. This
 # is also Stage 3's direct source of truth for "did the model produce a
 # prediction here" - its own CLASS_NODATA pattern is used as-is.
-REFERENCE_GRID_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\final_maps_rf6class\class_mosaic.tif"
+REFERENCE_GRID_PATH = config.CLASS_MOSAIC
 
-FINAL_MAPS_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\final_maps_rf6class"
+FINAL_MAPS_DIR = config.FINAL_MAPS_DIR
 OUT_PATH = os.path.join(FINAL_MAPS_DIR, "exclusion_mask.tif")
 STATUS_OUT_PATH = os.path.join(FINAL_MAPS_DIR, "data_validity_mosaic.tif")
 STATUS_LEGEND_PATH = os.path.join(FINAL_MAPS_DIR, "data_validity_mosaic_legend.csv")
@@ -94,7 +96,7 @@ STATUS_LEGEND_PATH = os.path.join(FINAL_MAPS_DIR, "data_validity_mosaic_legend.c
 VALUE_COLUMN = "Value_1"    # column in the .dbf holding the raster's integer code
 EXCLUSION_VALUES = [150, 176, 175, 98, 108, 99]
 
-# Must match predict_iceland_tiles_pc.py / build_final_maps_pc.py's
+# Must match 10_predict_tiles.py / 11_build_final_maps.py's
 # CLASS_NODATA - this is the direct signal for "no prediction here".
 CLASS_NODATA = 255
 

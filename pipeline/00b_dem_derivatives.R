@@ -6,20 +6,30 @@ library(terra)
 library(RSAGA)
 
 # =========================================================
+# PATHS - set per machine via environment variables, e.g. in ~/.Renviron:
+#   EROSION_PROJECT_ROOT=C:/Users/<you>/Desktop/erosion mapping2
+#   SAGA_PATH=C:/Users/<you>/Desktop/utilities/saga-9.11.1_msw/saga-9.11.1_msw
+# (mirrors pipeline/config.py on the Python side)
+# =========================================================
+
+project_root <- Sys.getenv("EROSION_PROJECT_ROOT", unset = NA)
+saga_path    <- Sys.getenv("SAGA_PATH", unset = NA)
+if (is.na(project_root)) stop("Set EROSION_PROJECT_ROOT (see header of this script)")
+if (is.na(saga_path))    stop("Set SAGA_PATH (see header of this script)")
+
+# =========================================================
 # SAGA ENV
 # =========================================================
 
-saga_env <- rsaga.env(
-  path = "C:/Users/jay.philip.INNRA/Desktop/utilities/saga-9.11.1_msw/saga-9.11.1_msw"
-)
+saga_env <- rsaga.env(path = saga_path)
 
 # =========================================================
 # INPUT / OUTPUT
 # =========================================================
 
-dem_5m <- "C:/Users/jay.philip.INNRA/Desktop/erosion mapping2/data/projected_DEM.tif"
+dem_5m <- file.path(project_root, "data", "projected_DEM.tif")
 
-out_dir <- "C:/Users/jay.philip.INNRA/Desktop/erosion mapping2/outputs_dem_10m"
+out_dir <- file.path(project_root, "outputs_dem_10m")
 dir.create(out_dir, showWarnings = FALSE)
 
 dem_10m_tif <- file.path(out_dir, "dem_10m.tif")
@@ -137,9 +147,6 @@ check_raster <- function(x) {
   cat(basename(x), "|", ncol(r), "x", nrow(r), "\n")
 }
 
-library(terra)
-
-out_dir <- "C:/Users/jay.philip.INNRA/Desktop/erosion mapping2/outputs_dem_10m"
 
 # get SAGA outputs
 sdat_files <- list.files(
@@ -184,7 +191,6 @@ cat("\nDONE ✔ All rasters converted\n")
 
 ###  Clean folder just keep tifs
 
-out_dir <- "C:/Users/jay.philip.INNRA/Desktop/erosion mapping2/outputs_dem_10m"
 
 # list everything in folder
 all_files <- list.files(out_dir, full.names = TRUE)

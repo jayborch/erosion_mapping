@@ -1,5 +1,5 @@
 """
-dem_to_patches.py — DEM-derived terrain patch extraction (5x5, matching
+05_dem_to_patches.py — DEM-derived terrain patch extraction (5x5, matching
 the S1/S2 patch footprint)
 
 No quality gate. Unlike the temporal composites (S1/S2), there's no
@@ -20,13 +20,15 @@ from rasterio.windows import Window
 from pyproj import Transformer
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # PATHS
 # --------------------------------------------------
 
-DATA_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\GroLind_punktar.shp"
-DEM_DERIV_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs_dem_10m"
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\dem_patches"
+DATA_PATH = config.POINTS_SHP
+DEM_DERIV_DIR = config.DEM_DERIV_DIR
+OUT_DIR = config.DEM_PATCH_DIR
 
 os.makedirs(OUT_DIR, exist_ok=True)
 

@@ -1,5 +1,5 @@
 """
-apply_exclusion_mask.py — apply exclusion_mask.tif to all final
+13_apply_exclusion_mask.py — apply exclusion_mask.tif to all final
 prediction maps (class, erosion_index, entropy, and the three ord-var
 aleatoric/epistemic/total uncertainty layers).
 
@@ -27,11 +27,13 @@ import numpy as np
 import rasterio
 from rasterio.windows import Window
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # CONFIG
 # --------------------------------------------------
 
-FINAL_MAPS_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\final_maps_rf6class"
+FINAL_MAPS_DIR = config.FINAL_MAPS_DIR
 
 MASK_PATH = os.path.join(FINAL_MAPS_DIR, "exclusion_mask.tif")
 
@@ -41,7 +43,7 @@ MAPS = [
     ("erosion_index_mosaic.tif", "erosion_index_mosaic_masked.tif", -9999.0, "float32"),
     ("entropy_mosaic.tif", "entropy_mosaic_masked.tif", -9999.0, "float32"),
     # ord-var (Haas & Hullermeier 2026) ensemble-decomposed uncertainty,
-    # from run_rf6class_inference_per_tile.py + build_final_maps.py -
+    # from 10_predict_tiles.py + 11_build_final_maps.py -
     # same masking treatment as the other continuous layers, since
     # out-of-distribution habitat classes (water/cities/roads/glaciers)
     # should be excluded here too, not just from class/erosion_index.
@@ -106,7 +108,7 @@ def apply_mask_to_map(mask_path, in_path, out_path, nodata_value, dtype):
 
 if not os.path.exists(MASK_PATH):
     raise FileNotFoundError(
-        f"Exclusion mask not found at {MASK_PATH} - run build_exclusion_mask.py first."
+        f"Exclusion mask not found at {MASK_PATH} - run 12_build_exclusion_mask.py first."
     )
 
 for in_name, out_name, nodata_value, dtype in MAPS:

@@ -1,82 +1,108 @@
-# Erosion Mapping – Iceland
+# Iceland soil erosion severity mapping
 
-Python and R workflows for routine, national-scale erosion monitoring in Iceland. The system trains a random forest model on GróLind field survey points, using Sentinel-1, Sentinel-2 and DEM-derived features retrieved from the Microsoft Planetary Computer (STAC), and applies it across Iceland to produce national erosion maps.
+This pipeline maps soil erosion severity across Iceland as six ordinal classes, from 0 (no erosion) to 5 (very severe). It uses a Random Forest trained on GroLind field plots. The features are Sentinel-2 and Sentinel-1 data from Microsoft Planetary Computer plus DEM terrain derivatives. The outputs are country-wide 50 m maps: a hard class, a continuous erosion index, and ordinal-aware uncertainty layers (ordinal variance and the Haas & Hüllermeier 2026 ord-var aleatoric/epistemic split).
 
-> **Status:** active development. Data are not included in this repository (see [Data](#data)).
-
----
-
-## Pipeline overview
+## Layout
 
 ```
-GróLind survey points
-        │
-        ▼
-1. Imagery retrieval (STAC)      ──►  Sentinel-1, Sentinel-2
-2. DEM derivatives (R)           ──►  slope, curvature, etc.
-        │
-        ▼
-3. Patch extraction              ──►  S1 / S2 / DEM patches around survey points
-4. Fusion to common grid         ──►  stacked training features
-        │
-        ▼
-5. Model training                ──►  random forest with spatial blocking
-        │
-        ▼
-6. National feature tiles        ──►  Iceland-wide feature tiles
-7. Prediction                    ──►  per-tile erosion predictions
-8. Final maps + masking          ──►  national erosion map
+pipeline/
+  config.py                         every file path, in one place
+  00a_fetch_iceland_boundary.py     Natural Earth coastline -> data/iceland_boundary.geojson
+  00b_dem_derivatives.R              5 m DEM -> 10 m + slope/aspect/curvature/flowacc/TWI (SAGA)
+  --- training features (per GroLind point) ---
+  01_stac_request_sentinel2.py      raw S2 L2A cubes, 5x5 @ 10 m, Jul 15-Aug 14
+  02_stac_request_sentinel1.py      raw S1 RTC cubes, best relative-orbit group
+  03_sentinel2_to_patches.py        SCL-masked median composite + NDVI/SAVI/BSI/NDMI
+  04_sentinel1_to_patches.py        VV/VH dB, VV/VH ratio, RVI medians
+  05_dem_to_patches.py              5x5 terrain patches (+ aspect sin/cos)
+  06_fuse_patches.py                S2 + S1 + DEM onto a common EPSG:3057 grid
+  07_build_training_table.py        ** MISSING - see docs/KNOWN_ISSUES.md **
+  08_train_rf_model.py              spatial-block CV, tuning, calibration, test, deployment model
+  --- wall-to-wall inference ---
+  09_build_inference_tiles_pc.py    20 km feature tiles @ 50 m for all of Iceland
+  10_predict_tiles.py               class, probabilities, ord-var uncertainty per tile
+  11_build_final_maps.py            dedup tiles, erosion index + ordinal variance, mosaics
+  12_build_exclusion_mask.py        habitat-based exclusion mask + data-validity layer
+  13_apply_exclusion_mask.py        masked copies of all final maps
+docs/
+  KNOWN_ISSUES.md                   things noticed during the tidy-up, not yet fixed
 ```
 
-## Scripts
+The scripts run in numeric order. Stages 00–08 build the model and stages 09–13 apply it. The two 00 steps are one-time setup and can run in either order. Steps 09 onward need only the setup outputs and the deployment model (08).
 
-All scripts are in `scripts/`. Run them in roughly this order:
+## Setup
 
-| Step | Script | Purpose |
-|------|--------|---------|
-| 1 | `Stac_request_sentinel1.py` | Query and download Sentinel-1 imagery from the Planetary Computer STAC API |
-| 1 | `Stac_request_sentinel2.py` | Query and download Sentinel-2 imagery from the Planetary Computer STAC API |
-| 2 | `Construct_dem_derivatives.r` | Derive terrain variables from the DEM (R) |
-| 3 | `sentinel1_to_patches.py` | Extract Sentinel-1 patches around survey points |
-| 3 | `sentinel2_to_patches.py` | Extract Sentinel-2 patches around survey points |
-| 3 | `DEM_derivatives_to_patches.py` | Extract DEM-derivative patches around survey points |
-| 4 | `S1_S2_DEM_fuse_to_common_grid.py` | Resample and stack S1, S2 and DEM features onto a common grid |
-| 5 | `updated_modelling_script.py` | Train and evaluate the random forest with spatial block cross-validation |
-| 6 | `Build_iceland_feature_tiles_stac.py` | Build national-scale feature tiles from STAC imagery |
-| 7 | `predict_iceland_tiles_pc.py` | Apply the trained model to each national tile |
-| 8 | `create_final_map_mask.py` | Create the mask applied to the final map *(TODO: describe what is masked, e.g. glaciers, water)* |
-| 8 | `build_final_maps_pc.py` | Mosaic tile predictions into the national map |
-| 8 | `build_final_maps_apply_mask.py` | Apply the mask to produce the final erosion map |
+**Python** (3.10+):
 
-## Requirements
+```bash
+pip install -r requirements.txt
+```
 
-**Python** (TODO: confirm version, e.g. 3.11)
-- `pystac-client`, `planetary-computer`
-- `rasterio`, `rioxarray`, `xarray`, `numpy`, `geopandas`
-- `scikit-learn`
-- *(TODO: add others used in the scripts)*
+**R**: the packages `terra` and `RSAGA`, plus a local SAGA GIS install (tested with 9.11.1).
 
-**R**
-- `terra` *(TODO: confirm packages used in `Construct_dem_derivatives.r`)*
+**Paths**: data and outputs stay outside git. Tell the pipeline where they are once per machine:
 
-## Data
+```powershell
+# Windows - then open a new terminal
+setx EROSION_PROJECT_ROOT "C:\Users\<you>\Desktop\erosion mapping2"
+```
 
-Data are **not** stored in this repository.
+For the R script, put the same root plus SAGA's location in `~/.Renviron`:
 
-| Dataset | Source | Notes |
-|---------|--------|-------|
-| GróLind survey points | Land og skógur | Training labels. *(TODO: access/sharing conditions)* |
-| Sentinel-1 / Sentinel-2 | Microsoft Planetary Computer | Retrieved by the STAC scripts |
-| DEM | *(TODO: e.g. ÍslandsDEM, Arctic DEM)* | Input to `Construct_dem_derivatives.r` |
+```
+EROSION_PROJECT_ROOT=C:/Users/<you>/Desktop/erosion mapping2
+SAGA_PATH=C:/Users/<you>/Desktop/utilities/saga-9.11.1_msw/saga-9.11.1_msw
+```
 
-File paths are currently set within each script. *(TODO: move to a shared config file.)*
+If `EROSION_PROJECT_ROOT` is unset, the Python side uses the repo folder itself. To see every resolved path and which inputs are missing, run:
 
-## Method notes
+```bash
+python pipeline/config.py
+```
 
-- **Model:** random forest classifier/regressor *(TODO: which)*
-- **Validation:** spatial block cross-validation to reduce optimistic accuracy from spatial autocorrelation
-- **Outputs:** *(TODO: erosion classes or continuous score, resolution, CRS)*
+### Expected inputs under the project root
 
-## Contact
+```
+data/GroLind_punktar.shp            field points (reiturgerd == "s21" used), label rof_adal_s
+data/iceland_boundary.geojson       coastline (made by 00a) for tile filtering + figures
+data/projected_DEM.tif              5 m DEM, EPSG:3057
+data/NI_VG25r_3.utg/ni_vg25r_3utg.tif (+ .vat.dbf)   habitat map for exclusion mask
+```
 
-Jay Philip – Land og skógur
+## Running
+
+```bash
+python pipeline/00a_fetch_iceland_boundary.py   # one-time, needs internet
+Rscript pipeline/00b_dem_derivatives.R
+python pipeline/01_stac_request_sentinel2.py     # resumable - rerun to retry failures
+python pipeline/02_stac_request_sentinel1.py     # resumable
+python pipeline/03_sentinel2_to_patches.py
+python pipeline/04_sentinel1_to_patches.py
+python pipeline/05_dem_to_patches.py
+python pipeline/06_fuse_patches.py
+python pipeline/07_build_training_table.py       # (to be added)
+python pipeline/08_train_rf_model.py
+python pipeline/09_build_inference_tiles_pc.py   # resumable, long-running
+python pipeline/10_predict_tiles.py
+python pipeline/11_build_final_maps.py
+python pipeline/12_build_exclusion_mask.py       # check the printed habitat codes before trusting it
+python pipeline/13_apply_exclusion_mask.py
+```
+
+## Final outputs (`outputs/predictions/final_maps_rf6class/`)
+
+| File | Contents |
+|---|---|
+| `class_mosaic[_masked].tif` | predicted class 0–5 (uint8, nodata 255) |
+| `erosion_index_mosaic[_masked].tif` | Σ i·P(i), continuous 0–5 |
+| `entropy_mosaic[_masked].tif` | **ordinal variance** Σ P(i)(i − index)², class², max 6.25 (the filename is historical) |
+| `total_uncertainty_ordvar_mosaic[_masked].tif` | ord-var total uncertainty, 0–1.25 |
+| `aleatoric_ordvar_mosaic[_masked].tif` | irreducible part |
+| `epistemic_ordvar_mosaic[_masked].tif` | reducible part (tree disagreement) |
+| `exclusion_mask.tif` | 1 = ocean / water / urban / roads / glacier |
+| `data_validity_mosaic.tif` | 0 ocean, 1 ineligible land cover, 2 valid, 3 data gap |
+
+## Key references
+
+- Fernández et al. (2023), *Remote Sensing* 15(2):482 — the 8-feature set and SCL classes
+- Haas & Hüllermeier (2026), *Machine Learning* 115(3) — ord-var uncertainty decomposition

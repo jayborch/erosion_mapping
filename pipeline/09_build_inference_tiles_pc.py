@@ -1,10 +1,10 @@
 """
-build_pc_inference_tiles.py — wall-to-wall Iceland feature tiles via
+09_build_inference_tiles_pc.py — wall-to-wall Iceland feature tiles via
 Microsoft Planetary Computer STAC (local alternative to
 build_gee_inference_tiles.py, for use while the GEE project is in
 noncommercial-tier restricted mode).
 
-Reuses the proven logic from Stac_request_sentinel2.py (harmonization,
+Reuses the proven logic from 01_stac_request_sentinel2.py (harmonization,
 SCL masking, WarpedVRT resampling, retry/backoff) but restructured
 around output TILES covering the whole country rather than small patches
 around ground-truth points.
@@ -23,7 +23,7 @@ median, discard, move to the next band) rather than holding a full
 multi-band multi-scene cube in memory at once.
 
 *** BAND SELECTION - only what the deployed model actually needs ***
-The training extraction script (Stac_request_sentinel2.py) pulled 11
+The training extraction script (01_stac_request_sentinel2.py) pulled 11
 bands to support the feature-set ablation experiments. The DEPLOYED
 model only uses 5: B02, B03, B04, B08, B8A (+ NDVI, computed from B04/
 B08). Fetching only those 5 (+ SCL for masking) cuts local download
@@ -70,6 +70,8 @@ import planetary_computer as pc
 import requests
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 try:
     import geopandas as gpd
     HAVE_GEOPANDAS = True
@@ -77,7 +79,7 @@ except ImportError:
     HAVE_GEOPANDAS = False
 
 # -----------------------------
-# GDAL / network tuning (reused from Stac_request_sentinel2.py)
+# GDAL / network tuning (reused from 01_stac_request_sentinel2.py)
 # -----------------------------
 os.environ["GDAL_DISABLE_READDIR_ON_OPEN"] = "EMPTY_DIR"
 os.environ["CPL_VSIL_CURL_ALLOWED_EXTENSIONS"] = ".tif,.tiff"
@@ -113,7 +115,7 @@ MAX_ITEMS_SAFETY = 300      # per-tile scene search cap - a 20km tile can
                              # still span more than one MGRS tile's footprint
 
 BAND_READ_WORKERS = 6       # thread pool size for per-scene band reads -
-                             # matches Stac_request_sentinel2.py's pattern.
+                             # matches 01_stac_request_sentinel2.py's pattern.
                              # Without this, reading ~100+ scenes fully
                              # sequentially (one network round-trip at a
                              # time) with no progress output looked like
@@ -123,14 +125,14 @@ BAND_READ_WORKERS = 6       # thread pool size for per-scene band reads -
 # provided, ALL tiles in the bounding box are processed, including ocean
 # - correct but wasteful. Point this at any vector file geopandas can
 # read (shapefile, GeoJSON, etc.) covering Iceland's coastline.
-ICELAND_BOUNDARY_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\iceland_boundary.geojson"
+ICELAND_BOUNDARY_PATH = config.ICELAND_BOUNDARY
 
-# Local DEM, already produced by dem_derivatives.R / used throughout this
+# Local DEM, already produced by 00b_dem_derivatives.R / used throughout this
 # project - reused here rather than re-deriving anything.
-DEM_ELEVATION_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs_dem_10m\dem_10m.tif"
-DEM_SLOPE_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs_dem_10m\slope.tif"
+DEM_ELEVATION_PATH = config.DEM_ELEVATION
+DEM_SLOPE_PATH = config.DEM_SLOPE
 
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\pc_inference_tiles"
+OUT_DIR = config.INFERENCE_TILES_DIR
 LOG_PATH = os.path.join(OUT_DIR, "_run_log.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -156,7 +158,7 @@ client = Client.open("https://planetarycomputer.microsoft.com/api/stac/v1")
 
 
 # -----------------------------
-# RETRY WRAPPER (reused pattern from Stac_request_sentinel2.py)
+# RETRY WRAPPER (reused pattern from 01_stac_request_sentinel2.py)
 # -----------------------------
 def retry_call(fn, *args, label="", max_retries=MAX_RETRIES, **kwargs):
     last_exc = None
@@ -173,7 +175,7 @@ def retry_call(fn, *args, label="", max_retries=MAX_RETRIES, **kwargs):
 
 
 # -----------------------------
-# PB 04.00 HARMONIZATION (verbatim from Stac_request_sentinel2.py)
+# PB 04.00 HARMONIZATION (verbatim from 01_stac_request_sentinel2.py)
 # -----------------------------
 BASELINE_OFFSET_CUTOFF = "04.00"
 BOA_ADD_OFFSET = -1000
@@ -352,7 +354,7 @@ def process_tile(i, j, x0, y0, elev_src, slope_src):
     #
     # THREADED across scenes: rasterio releases the GIL during I/O, so
     # this is a real speedup, not just cosmetic - matches the pattern
-    # already proven in Stac_request_sentinel2.py. Sequential reads here
+    # already proven in 01_stac_request_sentinel2.py. Sequential reads here
     # (one network round-trip at a time, up to MAX_ITEMS_SAFETY=300
     # scenes, with no per-scene output) were the actual cause of the
     # script appearing to hang with no console output for many minutes.

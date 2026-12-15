@@ -1,8 +1,8 @@
 """
-build_final_maps.py — final map assembly for the RF 6-class model.
+11_build_final_maps.py — final map assembly for the RF 6-class model.
 
 Reads the per-tile class/probability rasters produced by
-run_rf6class_inference_per_tile.py and produces SIX country-wide
+10_predict_tiles.py and produces SIX country-wide
 outputs as physical mosaic GeoTIFFs (pure rasterio, row-chunked per
 source tile so memory stays bounded regardless of total mosaic size):
 
@@ -57,7 +57,7 @@ source tile so memory stays bounded regardless of total mosaic size):
                                       via the OCS (order-consistent split)
                                       binary reduction of Haas & Hullermeier
                                       (2026), "ord-var" measure. Computed
-                                      per-tile by run_rf6class_inference_per_tile.py
+                                      per-tile by 10_predict_tiles.py
                                       (streaming accumulation across trees -
                                       see that script's docstring) and simply
                                       mosaicked here, same as class/proba -
@@ -99,19 +99,21 @@ import rasterio
 from rasterio.windows import Window
 import rasterio.transform
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # CONFIG
 # --------------------------------------------------
 
-PREDICTION_TILES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\prediction_tiles_rf6class"
-FINAL_TILES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\final_tiles_rf6class"
-FINAL_MAPS_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\predictions\final_maps_rf6class"
+PREDICTION_TILES_DIR = config.PREDICTION_TILES_DIR
+FINAL_TILES_DIR = config.FINAL_TILES_DIR
+FINAL_MAPS_DIR = config.FINAL_MAPS_DIR
 
 BLOCK_ROWS = 512
 FLOAT_NODATA = -9999.0
-PROBA_NODATA = -9999.0        # must match run_rf6class_inference_per_tile.py's PROBA_NODATA
-CLASS_NODATA = 255            # must match run_rf6class_inference_per_tile.py's CLASS_NODATA
-UNCERTAINTY_NODATA = -9999.0  # must match run_rf6class_inference_per_tile.py's UNCERTAINTY_NODATA
+PROBA_NODATA = -9999.0        # must match 10_predict_tiles.py's PROBA_NODATA
+CLASS_NODATA = 255            # must match 10_predict_tiles.py's CLASS_NODATA
+UNCERTAINTY_NODATA = -9999.0  # must match 10_predict_tiles.py's UNCERTAINTY_NODATA
 N_CLASSES = 6
 # Max possible ordinal variance: mass split 50/50 between class 0 and
 # class (N_CLASSES-1) -> 0.5*(0-2.5)^2 + 0.5*(5-2.5)^2 = 6.25. Kept here
@@ -123,7 +125,7 @@ MAX_ORDINAL_VARIANCE_REFERENCE = 0.5 * ((N_CLASSES - 1) / 2) ** 2 * 2
 MAX_ORDVAR_TOTAL_REFERENCE = (N_CLASSES - 1) * 0.25
 
 # Whether the new ord-var uncertainty tiles exist to be mosaicked -
-# these come from a version of run_rf6class_inference_per_tile.py with
+# these come from a version of 10_predict_tiles.py with
 # WRITE_UNCERTAINTY=True. Set False if you only have class/proba tiles
 # (e.g. an older or WRITE_UNCERTAINTY=False run) and want to skip
 # mosaicking layers 4-6 without this script erroring on missing files.
@@ -141,7 +143,7 @@ print(f"Found {len(all_proba_paths)} probability tiles in {PREDICTION_TILES_DIR}
 
 if len(all_proba_paths) == 0:
     raise RuntimeError(f"No *_proba.tif files found in {PREDICTION_TILES_DIR}. "
-                        f"Run run_rf6class_inference_per_tile.py first.")
+                        f"Run 10_predict_tiles.py first.")
 
 # --------------------------------------------------
 # DEDUPLICATE (see module docstring for rationale)
@@ -203,7 +205,7 @@ deduped_tile_bases = {os.path.basename(p).replace("_proba.tif", "") for p in pro
 # PER-TILE: COMPUTE EROSION INDEX + ORDINAL VARIANCE
 # (the ord-var total/aleatoric/epistemic layers need NO per-tile
 # computation here - they were already computed per-pixel by
-# run_rf6class_inference_per_tile.py and just need mosaicking below)
+# 10_predict_tiles.py and just need mosaicking below)
 # --------------------------------------------------
 
 erosion_index_paths = []
@@ -381,7 +383,7 @@ build_mosaic_geotiff([p for p in entropy_paths if os.path.exists(p)],
 # --------------------------------------------------
 # ORD-VAR UNCERTAINTY MOSAICS (new) - no per-tile computation needed
 # here, these were already produced per-pixel by
-# run_rf6class_inference_per_tile.py; just filter to the deduped tile
+# 10_predict_tiles.py; just filter to the deduped tile
 # set (same set used for class/proba above, for consistency across all
 # six outputs) and mosaic directly.
 # --------------------------------------------------
@@ -404,7 +406,7 @@ if INCLUDE_ORDVAR_UNCERTAINTY_MAPS:
 
         if len(layer_paths) == 0:
             print(f"  WARNING: no {suffix} tiles found in {PREDICTION_TILES_DIR}. "
-                  f"Confirm run_rf6class_inference_per_tile.py was run with "
+                  f"Confirm 10_predict_tiles.py was run with "
                   f"WRITE_UNCERTAINTY=True, or set INCLUDE_ORDVAR_UNCERTAINTY_MAPS=False "
                   f"to suppress this warning.")
             continue

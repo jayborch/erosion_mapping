@@ -1,5 +1,5 @@
 """
-fuse_patches.py — combine S2 + S1 + DEM patches into one per-(point,year)
+06_fuse_patches.py — combine S2 + S1 + DEM patches into one per-(point,year)
 tabular feature stack, reprojected onto a common ISN93 grid.
 
 Band lists (S2_BAND_NAMES, S1_BAND_NAMES) are read DYNAMICALLY from the
@@ -27,16 +27,18 @@ from rasterio.transform import from_origin, array_bounds
 from rasterio.crs import CRS
 from tqdm import tqdm
 
+import config  # all file paths live in pipeline/config.py
+
 # --------------------------------------------------
 # PATHS
 # --------------------------------------------------
 
-DATA_PATH = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\data\GroLind_punktar.shp"
-S2_FEATURES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\cubes_features"
-S1_FEATURES_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\s1_features"
-DEM_PATCH_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\dem_patches"
+DATA_PATH = config.POINTS_SHP
+S2_FEATURES_DIR = config.S2_FEATURES_DIR
+S1_FEATURES_DIR = config.S1_FEATURES_DIR
+DEM_PATCH_DIR = config.DEM_PATCH_DIR
 
-OUT_DIR = r"C:\Users\jay.philip.INNRA\Desktop\erosion mapping2\outputs\fused"
+OUT_DIR = config.FUSED_DIR
 FUSION_LOG = os.path.join(OUT_DIR, "_fusion_log.csv")
 
 os.makedirs(OUT_DIR, exist_ok=True)
@@ -53,7 +55,7 @@ WIN_SIZE = 5
 R = WIN_SIZE // 2
 PIXEL_SIZE = 10.0
 
-# DEM_to_patches.py saves `patch` in this fixed order, plus
+# 05_05_dem_to_patches.py saves `patch` in this fixed order, plus
 # aspect_sin/aspect_cos as separate arrays (these two aren't part of
 # `band_names` in that script's output, so listed explicitly here)
 DEM_CORE_BAND_NAMES = ["elevation", "slope", "aspect", "plan_curv",

@@ -1,0 +1,14 @@
+numpy
+pandas
+geopandas
+shapely
+rasterio
+pyproj
+pystac-client
+planetary-computer
+requests
+tqdm
+scikit-learn
+joblib
+matplotlib
+dbfread
