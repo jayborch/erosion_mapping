@@ -12,6 +12,7 @@ Use `git mv old new` so that git keeps each file's history.
 | sentinel1_to_patches.py | pipeline/04_sentinel1_to_patches.py |
 | DEM_derivatives_to_patches.py | pipeline/05_dem_to_patches.py |
 | S1_S2_DEM_fuse_to_common_grid.py | pipeline/06_fuse_patches.py |
+| construct_training_samples_from_S1_S2_DEM_fused.py | pipeline/07_build_training_table.py |
 | updated_modelling_script.py | pipeline/08_train_rf_model.py |
 | Build_iceland_feature_tiles_stac.py | pipeline/09_build_inference_tiles_pc.py |
 | predict_iceland_tiles_pc.py | pipeline/10_predict_tiles.py |

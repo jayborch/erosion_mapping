@@ -1,4 +1,6 @@
-# Iceland soil erosion severity mapping
+# M1 — Iceland soil erosion severity model
+
+This repo is **Model 1 (M1)** of the remote sensing monitoring system. Releases are tagged `M1-vX.Y`. Each tag marks the exact code that produced a given deployment model and its maps.
 
 This pipeline maps soil erosion severity across Iceland as six ordinal classes, from 0 (no erosion) to 5 (very severe). It uses a Random Forest trained on GroLind field plots. The features are Sentinel-2 and Sentinel-1 data from Microsoft Planetary Computer plus DEM terrain derivatives. The outputs are country-wide 50 m maps: a hard class, a continuous erosion index, and ordinal-aware uncertainty layers (ordinal variance and the Haas & Hüllermeier 2026 ord-var aleatoric/epistemic split).
 
@@ -16,7 +18,7 @@ pipeline/
   04_sentinel1_to_patches.py        VV/VH dB, VV/VH ratio, RVI medians
   05_dem_to_patches.py              5x5 terrain patches (+ aspect sin/cos)
   06_fuse_patches.py                S2 + S1 + DEM onto a common EPSG:3057 grid
-  07_build_training_table.py        ** MISSING - see docs/KNOWN_ISSUES.md **
+  07_build_training_table.py        collapse fused patches -> one row per point/year (training_table.csv)
   08_train_rf_model.py              spatial-block CV, tuning, calibration, test, deployment model
   --- wall-to-wall inference ---
   09_build_inference_tiles_pc.py    20 km feature tiles @ 50 m for all of Iceland
@@ -80,7 +82,7 @@ python pipeline/03_sentinel2_to_patches.py
 python pipeline/04_sentinel1_to_patches.py
 python pipeline/05_dem_to_patches.py
 python pipeline/06_fuse_patches.py
-python pipeline/07_build_training_table.py       # (to be added)
+python pipeline/07_build_training_table.py
 python pipeline/08_train_rf_model.py
 python pipeline/09_build_inference_tiles_pc.py   # resumable, long-running
 python pipeline/10_predict_tiles.py

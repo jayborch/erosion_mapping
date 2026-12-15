@@ -2,11 +2,9 @@
 
 These came up while tidying the repo. None of them have been changed in the code. The tidy-up only moved paths into `config.py`, renamed files and fixed comments. Items are ordered roughly by how much they could affect results.
 
-## Missing piece
-
-1. **There is no stage 07 script.** `08_train_rf_model.py` reads `outputs/training_tables/training_table.csv`. It expects these columns: `globalid`, `year`, `lat`, `lon`, `has_label`, `has_s2`, `rof_adal_s`, `n_valid_pixelobs_s2`, and the per-band patch means (`S2_B04_mean`, …, `elevation_mean`, `slope_mean`). No uploaded script builds that table from `outputs/fused/*.npz`. Add it as `pipeline/07_build_training_table.py` so the repo can reproduce the model from scratch.
-
 ## Could affect results
+
+1. **Two scripts disagree on the shapefile's CRS when none is set.** If `GroLind_punktar.shp` has no CRS, stage 07 assumes WGS84 (EPSG:4326). Stages 01, 02, 05 and 06 assume ISN93 (EPSG:3057) for the same file. If your shapefile has a `.prj` file, none of this matters. If it doesn't, one of the two assumptions is wrong. Stage 07's check on the lat/lon range would then print a warning. Worth confirming once, with `gpd.read_file(...).crs`.
 
 2. **The training and inference season windows differ.** Training uses Jul 15–Aug 14 (31 days, stages 01 and 02). Inference uses Jul 15–Sep 25 (72 days, stage 09). Later-season scenes bring senescence, so NDVI and reflectance can shift. This would make the inference features drift away from what the model was trained on. Either match the windows or note the choice in the paper.
 
