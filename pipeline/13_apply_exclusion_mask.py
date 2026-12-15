@@ -121,6 +121,6 @@ for in_name, out_name, nodata_value, dtype in MAPS:
 
     apply_mask_to_map(MASK_PATH, in_path, out_path, nodata_value, dtype)
 
-print(f"\nDONE. Masked maps written to {FINAL_MAPS_DIR}:")
+print(f"\nDONE. Masked {config.YEAR} maps written to {FINAL_MAPS_DIR}:")
 for _, out_name, _, _ in MAPS:
     print(f"  {out_name}")

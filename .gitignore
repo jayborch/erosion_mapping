@@ -10,6 +10,8 @@ outputs_dem_10m/
 *.sgrd
 *.npz
 *.joblib
+# ...except frozen, versioned deployment models (small, must travel with the code)
+!models/*/*.joblib
 *.shp
 *.dbf
 *.geojson

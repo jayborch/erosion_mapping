@@ -453,7 +453,7 @@ if n_eligible > 0:
     completeness_pct = 100 * n_valid / n_eligible
     print(f"\n--- Completeness over ELIGIBLE land only ---")
     print(f"  {n_valid:,} / {n_eligible:,} eligible-land cells have a valid "
-          f"2025 prediction ({completeness_pct:.1f}% complete).")
+          f"{config.YEAR} prediction ({completeness_pct:.1f}% complete).")
     print(f"  The remaining {100 - completeness_pct:.1f}% is flagged as a "
           f"data gap - see {STATUS_OUT_PATH} for where.")
 

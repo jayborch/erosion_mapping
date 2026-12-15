@@ -417,7 +417,7 @@ if INCLUDE_ORDVAR_UNCERTAINTY_MAPS:
             label, "float32", UNCERTAINTY_NODATA
         )
 
-print(f"\nDONE. Final maps in {FINAL_MAPS_DIR}:")
+print(f"\nDONE. Final {config.YEAR} maps in {FINAL_MAPS_DIR}:")
 print("  class_mosaic.tif                     - predicted class (0-5, erosion severity)")
 print("  erosion_index_mosaic.tif             - continuous 0-5 ordinal severity score")
 print("  entropy_mosaic.tif                   - ordinal variance (class^2, unnormalized), "

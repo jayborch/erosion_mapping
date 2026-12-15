@@ -19,6 +19,15 @@ import os
 _REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PROJECT_ROOT = os.environ.get("EROSION_PROJECT_ROOT", _REPO_ROOT)
 
+# --------------------------------------------------
+# MAP YEAR - which summer to build the country-wide map for (stages 09-13).
+# Change it here, or override for one run without editing this file:
+#     PowerShell:  $env:EROSION_YEAR = "2023"; python pipeline\09_build_inference_tiles_pc.py
+# Training (stages 01-08) is NOT affected: each field point is extracted
+# for its own survey year, taken from the shapefile.
+# --------------------------------------------------
+YEAR = int(os.environ.get("EROSION_YEAR", 2025))
+
 DATA_DIR = os.path.join(PROJECT_ROOT, "data")
 OUTPUTS_DIR = os.path.join(PROJECT_ROOT, "outputs")
 
@@ -49,19 +58,32 @@ DEM_PATCH_DIR = os.path.join(OUTPUTS_DIR, "dem_patches")
 FUSED_DIR = os.path.join(OUTPUTS_DIR, "fused")
 
 # --------------------------------------------------
-# Stage 07/08 - training table + model
+# Stage 07/08 - training table + newly trained model
 # --------------------------------------------------
 TRAINING_TABLE = os.path.join(OUTPUTS_DIR, "training_tables", "training_table.csv")
-MODEL_DIR = os.path.join(OUTPUTS_DIR, "model")
+MODEL_DIR = os.path.join(OUTPUTS_DIR, "model")   # where stage 08 WRITES a freshly trained model
+
+# --------------------------------------------------
+# Frozen deployment model - the one stage 10 USES for every annual map.
+# It lives inside the repo (models/<MODEL_VERSION>/), not under
+# PROJECT_ROOT, so it travels with the code and is pinned by the git tag.
+# A retrain never overwrites it: promote a new model to a new folder
+# (e.g. models/M1-v2.0/) and change MODEL_VERSION here.
+# --------------------------------------------------
+MODEL_VERSION = "M1-v1.0"
+FROZEN_MODEL_DIR = os.path.join(_REPO_ROOT, "models", MODEL_VERSION)
+MODEL_MANIFEST = os.path.join(FROZEN_MODEL_DIR, "manifest.json")
 DEPLOYMENT_MODEL = os.path.join(
-    MODEL_DIR, "rf_model_6class_fernandez8feat_DEPLOYMENT_ALLDATA_wnone.joblib"
+    FROZEN_MODEL_DIR, "rf_model_6class_fernandez8feat_DEPLOYMENT_ALLDATA_wnone.joblib"
 )
 
 # --------------------------------------------------
 # Stages 09-13 - wall-to-wall inference + final maps
 # --------------------------------------------------
-INFERENCE_TILES_DIR = os.path.join(OUTPUTS_DIR, "pc_inference_tiles")
-PREDICTIONS_DIR = os.path.join(OUTPUTS_DIR, "predictions")
+# Each year gets its own folders, so maps for different years never
+# overwrite each other, and each year has its own resume log in stage 09.
+INFERENCE_TILES_DIR = os.path.join(OUTPUTS_DIR, "pc_inference_tiles", str(YEAR))
+PREDICTIONS_DIR = os.path.join(OUTPUTS_DIR, "predictions", str(YEAR))
 PREDICTION_TILES_DIR = os.path.join(PREDICTIONS_DIR, "prediction_tiles_rf6class")
 FINAL_TILES_DIR = os.path.join(PREDICTIONS_DIR, "final_tiles_rf6class")
 FINAL_MAPS_DIR = os.path.join(PREDICTIONS_DIR, "final_maps_rf6class")
@@ -70,8 +92,10 @@ CLASS_MOSAIC = os.path.join(FINAL_MAPS_DIR, "class_mosaic.tif")
 
 if __name__ == "__main__":
     # `python pipeline/config.py` - print resolved paths and flag missing inputs
-    print(f"PROJECT_ROOT = {PROJECT_ROOT}\n")
+    print(f"PROJECT_ROOT = {PROJECT_ROOT}")
+    print(f"YEAR         = {YEAR}")
+    print(f"MODEL        = {MODEL_VERSION}\n")
     for name, value in sorted(globals().items()):
-        if name.isupper() and isinstance(value, str):
+        if name.isupper() and isinstance(value, str) and os.sep in value and name != "PROJECT_ROOT":
             flag = "" if os.path.exists(value) else "   (missing)"
             print(f"{name:<22} {value}{flag}")

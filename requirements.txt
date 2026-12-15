@@ -1,4 +1,7 @@
-numpy
+# scikit-learn / joblib / numpy are pinned to the versions the frozen
+# M1-v1.0 model was trained with (see models/M1-v1.0/manifest.json).
+# For a full snapshot of the original environment see requirements-lock.txt.
+numpy==2.4.6
 pandas
 geopandas
 shapely
@@ -8,7 +11,7 @@ pystac-client
 planetary-computer
 requests
 tqdm
-scikit-learn
-joblib
+scikit-learn==1.9.0
+joblib==1.5.3
 matplotlib
 dbfread

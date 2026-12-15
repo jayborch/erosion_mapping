@@ -141,7 +141,7 @@ if not np.array_equal(model.classes_, np.arange(N_CLASSES)):
 # --------------------------------------------------
 
 tile_paths = sorted(glob.glob(os.path.join(FEATURE_TILES_DIR, "*.tif")))
-print(f"Found {len(tile_paths)} feature tiles in {FEATURE_TILES_DIR}")
+print(f"Found {len(tile_paths)} feature tiles for {config.YEAR} in {FEATURE_TILES_DIR}")
 if not tile_paths:
     raise RuntimeError(f"No .tif tiles found in {FEATURE_TILES_DIR}.")
 

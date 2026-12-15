@@ -1,0 +1,49 @@
+{
+  "model_id": "M1-v1.0",
+  "description": "RF 6-class erosion severity (rof_adal_s 0-5), Fernandez et al. 8-feature set: S2 B04,B03,B02,B08,B8A,NDVI + elevation, slope; 50 m patch means",
+  "model_file": "rf_model_6class_fernandez8feat_DEPLOYMENT_ALLDATA_wnone.joblib",
+  "sha256": "2cb715a2fe8b93e5248b7c874195a54d59b741077725a38193bd1940586c6b6e",
+  "feature_order": [
+    "S2_B04_mean",
+    "S2_B03_mean",
+    "S2_B02_mean",
+    "S2_B08_mean",
+    "S2_B8A_mean",
+    "S2_NDVI_mean",
+    "elevation_mean",
+    "slope_mean"
+  ],
+  "classes": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "trained_with": {
+    "scikit-learn": "1.9.0",
+    "joblib": "1.5.3",
+    "numpy": "2.4.6"
+  },
+  "n_training_points": 864,
+  "block_size_m": 36000,
+  "hyperparameters": {
+    "n_estimators": 500,
+    "max_depth": 10,
+    "min_samples_leaf": 10,
+    "max_features": 1.0
+  },
+  "calibration_decision": "raw",
+  "calibrator_path": null,
+  "held_out_test_metrics_used_for_this_decision": {
+    "n_test_points": 178,
+    "accuracy": 0.5449438202247191,
+    "balanced_accuracy": 0.4677944925158548,
+    "MAE": 0.6460674157303371,
+    "QWK": 0.8579257106097067,
+    "brier_raw": 0.6127968917204204,
+    "brier_sigmoid": 0.6301203296287659,
+    "brier_isotonic": 0.6202209675004742
+  }
+}

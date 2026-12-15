@@ -31,7 +31,7 @@ volume by more than half versus reusing the full 11-band list.
 
 *** SEASON WINDOW / NO FALLBACK / SCL CLASSES - matches the current GEE
 inference script's design, not the point-extraction pipeline's ***
-72-day window (2025-07-15 to 2025-09-25), single year, no multi-year
+72-day window (Jul 15 to Sep 25 of config.YEAR), single year, no multi-year
 fallback (dropped as the biggest cost driver - same reasoning as GEE
 script). SCL_CLEAR_CLASSES = [2,4,5,6,7] - water (6) included
 deliberately, same precondition as the GEE script: a separate water-body
@@ -93,7 +93,7 @@ os.environ["CPL_VSIL_CURL_CACHE_SIZE"] = "200000000"
 # CONFIG
 # -----------------------------
 
-YEAR = 2025
+YEAR = config.YEAR         # set in pipeline/config.py (or EROSION_YEAR env var)
 SEASON_START = "07-15"
 SEASON_END = "09-25"       # 72-day window, matches build_gee_inference_tiles.py
 
@@ -329,7 +329,7 @@ def block_max(arr_2d, block=BLOCK):
 # PROCESS ONE TILE
 # -----------------------------
 def process_tile(i, j, x0, y0, elev_src, slope_src):
-    tile_name = f"iceland_features_2025_tile_{i:03d}_{j:03d}"
+    tile_name = f"iceland_features_{YEAR}_tile_{i:03d}_{j:03d}"
     left = x0
     top = y0 + TILE_SIZE_M
     ref_transform = from_origin(left, top, NATIVE_PIXEL_SIZE, NATIVE_PIXEL_SIZE)
@@ -532,7 +532,7 @@ def main():
     n_ok = 0
     try:
         for i, j, x0, y0 in tqdm(tiles):
-            tile_name = f"iceland_features_2025_tile_{i:03d}_{j:03d}"
+            tile_name = f"iceland_features_{YEAR}_tile_{i:03d}_{j:03d}"
             if completed.get(tile_name) in terminal_statuses:
                 continue
 

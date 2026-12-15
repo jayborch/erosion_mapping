@@ -4,11 +4,36 @@ This repo is **Model 1 (M1)** of the remote sensing monitoring system. Releases 
 
 This pipeline maps soil erosion severity across Iceland as six ordinal classes, from 0 (no erosion) to 5 (very severe). It uses a Random Forest trained on GroLind field plots. The features are Sentinel-2 and Sentinel-1 data from Microsoft Planetary Computer plus DEM terrain derivatives. The outputs are country-wide 50 m maps: a hard class, a continuous erosion index, and ordinal-aware uncertainty layers (ordinal variance and the Haas & Hüllermeier 2026 ord-var aleatoric/epistemic split).
 
+## Annual use: one command
+
+```powershell
+py run_m1.py --year 2026
+```
+
+This builds the 2026 map (stages 09–13) with the frozen model in `models/M1-v1.0/`. The run:
+
+- checks the model's fingerprint first, and runs nothing if the file has changed;
+- stops at the first stage that fails, and prints the exact command to resume, e.g. `py run_m1.py --year 2026 --from 11`;
+- records every attempt in `outputs/predictions/2026/run_info.json`: model version and fingerprint, git tag, package versions and timings.
+
+Retraining is a separate, deliberate step. Do it only when there are new field labels or a method change:
+
+```powershell
+py run_m1.py --retrain        # stages 00a–08; new model goes to outputs/model/, NOT used for maps
+```
+
+To deploy a retrained model, give it a new folder, `models/M1-v2.0/`, with its own manifest. Then set `MODEL_VERSION` in `pipeline/config.py` and tag the commit `M1-v2.0`. The old model folder stays, so earlier maps can always be reproduced.
+
+Add `--dry-run` to see which stages would run without running them.
+
 ## Layout
 
 ```
+run_m1.py                           one-command runner (annual map / retrain)
+models/
+  M1-v1.0/                          frozen deployment model + manifest (sha256, versions, metrics)
 pipeline/
-  config.py                         every file path, in one place
+  config.py                         every file path, the map YEAR and MODEL_VERSION
   00a_fetch_iceland_boundary.py     Natural Earth coastline -> data/iceland_boundary.geojson
   00b_dem_derivatives.R              5 m DEM -> 10 m + slope/aspect/curvature/flowacc/TWI (SAGA)
   --- training features (per GroLind point) ---
@@ -34,11 +59,13 @@ The scripts run in numeric order. Stages 00–08 build the model and stages 09�
 
 ## Setup
 
-**Python** (3.10+):
+**Python** (3.10+), ideally in a virtual environment:
 
 ```bash
 pip install -r requirements.txt
 ```
+
+scikit-learn, joblib and numpy are pinned to the versions the frozen model was trained with. A `.joblib` model may not load under other versions.
 
 **R**: the packages `terra` and `RSAGA`, plus a local SAGA GIS install (tested with 9.11.1).
 
@@ -71,7 +98,9 @@ data/projected_DEM.tif              5 m DEM, EPSG:3057
 data/NI_VG25r_3.utg/ni_vg25r_3utg.tif (+ .vat.dbf)   habitat map for exclusion mask
 ```
 
-## Running
+## Running stages by hand
+
+`run_m1.py` does this for you. Running a stage by hand is useful when you're debugging one of them.
 
 ```bash
 python pipeline/00a_fetch_iceland_boundary.py   # one-time, needs internet
@@ -91,7 +120,27 @@ python pipeline/12_build_exclusion_mask.py       # check the printed habitat cod
 python pipeline/13_apply_exclusion_mask.py
 ```
 
-## Final outputs (`outputs/predictions/final_maps_rf6class/`)
+## Making a map for a different year
+
+`py run_m1.py --year <YEAR>` is the easiest way. Stages 09–13 read the year from `YEAR` in `pipeline/config.py`; the default is 2025. When running stages by hand, either edit that line or override it for one PowerShell session:
+
+```powershell
+$env:EROSION_YEAR = "2023"
+python pipeline\09_build_inference_tiles_pc.py
+python pipeline\10_predict_tiles.py
+python pipeline\11_build_final_maps.py
+python pipeline\12_build_exclusion_mask.py
+python pipeline\13_apply_exclusion_mask.py
+```
+
+Each year writes to its own folders, `outputs/pc_inference_tiles/<YEAR>/` and `outputs/predictions/<YEAR>/`. Years never overwrite each other, and stage 09's resume log is kept per year. The same frozen model (`models/M1-v1.0/`) and the static DEM and habitat layers are reused, so nothing before stage 09 needs rerunning.
+
+Things to keep in mind:
+- **Model transfer.** Years inside the span of the GroLind survey years the model was trained on are the easiest to defend. Years well outside it rely on the model transferring through time.
+- **Data coverage.** Early Sentinel-2 years have fewer scenes per summer. Check stage 09's `_run_log.csv` for `no_data` tiles and low scene counts.
+- **Processing changes.** The Sentinel-2 processing-baseline offset (introduced in 2022) is already corrected scene by scene in stage 09, so pre- and post-2022 maps are on the same reflectance scale.
+
+## Final outputs (`outputs/predictions/<YEAR>/final_maps_rf6class/`)
 
 | File | Contents |
 |---|---|
